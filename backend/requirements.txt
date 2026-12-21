@@ -1,0 +1,77 @@
+# ==========================================
+# API Framework
+# ==========================================
+fastapi
+uvicorn[standard]
+python-multipart
+
+# ==========================================
+# Configuration and Validation
+# ==========================================
+pydantic
+pydantic-settings
+python-dotenv
+email-validator
+
+# ==========================================
+# Document Parsing and Processing
+# ==========================================
+markdown-it-py
+python-frontmatter
+PyYAML
+beautifulsoup4
+lxml
+orjson
+
+# ==========================================
+# Embeddings and Reranking
+# ==========================================
+fastembed
+tokenizers
+numpy
+
+# ==========================================
+# Vector Database
+# ==========================================
+qdrant-client
+
+# ==========================================
+# LLM Gateway and Token Management
+# ==========================================
+litellm
+tiktoken
+tenacity
+
+# ==========================================
+# Relational Database
+# ==========================================
+sqlalchemy[asyncio]
+asyncpg
+alembic
+
+# ==========================================
+# Redis and Caching
+# ==========================================
+redis
+
+# ==========================================
+# Authentication and Security
+# ==========================================
+PyJWT[crypto]
+pwdlib[argon2]
+slowapi
+
+# ==========================================
+# Tracing and Observability
+# ==========================================
+langsmith
+logfire[fastapi,httpx,sqlalchemy,redis]
+prometheus-client
+structlog
+
+# ==========================================
+# HTTP and Utilities
+# ==========================================
+httpx
+jinja2
+tqdm

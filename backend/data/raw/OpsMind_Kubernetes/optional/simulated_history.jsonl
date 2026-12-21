@@ -1,0 +1,3 @@
+{"id": "DEMO-01", "synthetic": true, "team": "demo-shop", "date": "2025-01-10", "text": "Checkout pods restarted repeatedly after rollout. Events showed failed liveness probes during a 75-second warmup. Adding a startup probe stopped the restart loop."}
+{"id": "DEMO-02", "synthetic": true, "team": "demo-shop", "date": "2025-02-12", "text": "Checkout pods restarted under peak load. The previous container state showed OOMKilled. A memory leak in the cart cache was fixed."}
+{"id": "DEMO-03", "synthetic": true, "team": "demo-shop", "date": "2025-03-09", "text": "The inventory worker entered CrashLoopBackOff during startup after a configuration key was renamed. Restoring the key resolved the failure."}

@@ -1,0 +1,14 @@
+-r requirements.txt
+
+# RAG Evaluation
+ragas
+datasets
+
+# Metrics and Analysis
+pandas
+scikit-learn
+scipy
+
+# Visualization
+matplotlib
+seaborn

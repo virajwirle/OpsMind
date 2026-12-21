@@ -1,0 +1,6 @@
+{"query": "What does PrometheusBadConfig mean?", "focus": "exact", "example_source_ids": ["prometheus-prometheus-PrometheusBadConfig"]}
+{"query": "How can I test alerting rules before releasing them?", "focus": "semantic", "example_source_ids": ["prometheus-configuration-unit_testing_rules"]}
+{"query": "How do I calculate a per-second rate with rate()?", "focus": "hybrid", "example_source_ids": ["prometheus-querying-functions"]}
+{"query": "How can I tell a counter from a gauge?", "focus": "semantic", "example_source_ids": ["prometheus-concepts-metric_types"]}
+{"query": "What should I check when Prometheus reports duplicate timestamps?", "focus": "hybrid", "example_source_ids": ["prometheus-prometheus-PrometheusDuplicateTimestamps"]}
+{"query": "Is our production Prometheus instance healthy right now?", "focus": "insufficient_evidence", "example_source_ids": []}

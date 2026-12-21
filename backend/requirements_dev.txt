@@ -1,0 +1,20 @@
+-r requirements.txt
+
+# Testing
+pytest
+pytest-asyncio
+pytest-cov
+pytest-mock
+respx
+
+# Code Quality
+ruff
+mypy
+pre-commit
+
+# Development and Experimentation
+ipykernel
+jupyterlab
+
+# Load Testing
+locust

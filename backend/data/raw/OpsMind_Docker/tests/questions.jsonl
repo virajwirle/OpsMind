@@ -1,0 +1,6 @@
+{"query": "How do I test the image in GitHub Actions before pushing it?", "focus": "hybrid", "example_source_ids": ["docker-build-ci-github-actions-test-before-push"]}
+{"query": "Why does my CI build download dependencies again every run?", "focus": "semantic", "example_source_ids": ["docker-build-ci-github-actions-cache"]}
+{"query": "What makes a Docker build reuse a layer or rebuild it?", "focus": "semantic", "example_source_ids": ["docker-build-cache-invalidation"]}
+{"query": "How do I stop Compose from starting the app before the database is ready?", "focus": "semantic", "example_source_ids": ["docker-compose-how-tos-startup-order"]}
+{"query": "How can Prometheus collect metrics from Docker Engine?", "focus": "hybrid", "example_source_ids": ["docker-engine-daemon-prometheus"]}
+{"query": "Why did our private release pipeline fail yesterday?", "focus": "insufficient_evidence", "example_source_ids": []}
