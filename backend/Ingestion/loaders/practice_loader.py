@@ -21,111 +21,111 @@
 #     print(manifest_dir)
 
 
-from pathlib import Path
+# from pathlib import Path
 
-raw_dir = Path("data/raw")
+# raw_dir = Path("data/raw")
 
-print(Path.cwd())
+# print(Path.cwd())
 
-print(raw_dir.exists())
+# print(raw_dir.exists())
 
-if raw_dir.exists:
-    for folder in raw_dir.iterdir():
-        print(folder.name)
-        print(folder.is_dir())
-        print(folder / "sources.json")
-        print((folder / "sources.json").exists())
-
-
-
-import hashlib
-import json
-import logfire
-
-from pathlib import Path
-from typing import Any
+# if raw_dir.exists:
+#     for folder in raw_dir.iterdir():
+#         print(folder.name)
+#         print(folder.is_dir())
+#         print(folder / "sources.json")
+#         print((folder / "sources.json").exists())
 
 
-SUPPORTED_EXTENSIONS = {".md", ".json", ".html", ".h"}
+
+# import hashlib
+# import json
+# import logfire
+
+# from pathlib import Path
+# from typing import Any
 
 
-def load_document(dataset_dir: Path, metadata: dict[str, Any]) -> dict[str, Any]:
-    with logfire.span("Loading document from {dataset}",dataset=dataset_dir.name) as span:
-        try:
-            # Validate required metadata
-            required_fields = ("id", "path", "source", "sha256")
-            for field in required_fields:
-                value = metadata.get(field)
+# SUPPORTED_EXTENSIONS = {".md", ".json", ".html", ".h"}
 
-                if not isinstance(value, str) or not value.strip():
-                    raise ValueError(f"Missing or invalid field: {field}")
 
-            # Construct document path
-            relative_path = Path(metadata["path"])
-            source_dir = (dataset_dir / "data").resolve()
-            file_path = (dataset_dir / relative_path).resolve()
+# def load_document(dataset_dir: Path, metadata: dict[str, Any]) -> dict[str, Any]:
+#     with logfire.span("Loading document from {dataset}",dataset=dataset_dir.name) as span:
+#         try:
+#             # Validate required metadata
+#             required_fields = ("id", "path", "source", "sha256")
+#             for field in required_fields:
+#                 value = metadata.get(field)
 
-            # Validate document location
-            if relative_path.is_absolute() or not file_path.is_relative_to(source_dir):
-                raise ValueError("Invalid document path")
+#                 if not isinstance(value, str) or not value.strip():
+#                     raise ValueError(f"Missing or invalid field: {field}")
 
-            # Identify document format
-            extension = file_path.suffix.lower()
+#             # Construct document path
+#             relative_path = Path(metadata["path"])
+#             source_dir = (dataset_dir / "data").resolve()
+#             file_path = (dataset_dir / relative_path).resolve()
 
-            if extension not in SUPPORTED_EXTENSIONS:
-                raise ValueError(f"Unsupported extension: {extension}")
+#             # Validate document location
+#             if relative_path.is_absolute() or not file_path.is_relative_to(source_dir):
+#                 raise ValueError("Invalid document path")
 
-            # Attach tracing information
-            span.set_attribute("document_id", metadata["id"])
-            span.set_attribute("file_type", extension)
+#             # Identify document format
+#             extension = file_path.suffix.lower()
 
-            # Read original document
-            raw_bytes = file_path.read_bytes()
+#             if extension not in SUPPORTED_EXTENSIONS:
+#                 raise ValueError(f"Unsupported extension: {extension}")
 
-            # Verify document integrity
-            content_hash = hashlib.sha256(raw_bytes).hexdigest()
+#             # Attach tracing information
+#             span.set_attribute("document_id", metadata["id"])
+#             span.set_attribute("file_type", extension)
 
-            if content_hash != metadata["sha256"]:
-                raise ValueError("Document checksum mismatch")
+#             # Read original document
+#             raw_bytes = file_path.read_bytes()
 
-            # Convert bytes into text
-            content = raw_bytes.decode("utf-8")
+#             # Verify document integrity
+#             content_hash = hashlib.sha256(raw_bytes).hexdigest()
 
-            if not content.strip():
-                raise ValueError("Document is empty")
+#             if content_hash != metadata["sha256"]:
+#                 raise ValueError("Document checksum mismatch")
 
-            # Validate JSON documents
-            if extension == ".json":
-                if not isinstance(json.loads(content), dict):
-                    raise ValueError("Expected a JSON object")
+#             # Convert bytes into text
+#             content = raw_bytes.decode("utf-8")
 
-            span.set_attribute("file_size_bytes", len(raw_bytes))
-            span.set_attribute("content_length", len(content))
+#             if not content.strip():
+#                 raise ValueError("Document is empty")
 
-            # Return raw document
-            return {
-                "document_id": metadata["id"],
-                "dataset": dataset_dir.name,
-                "title": metadata.get("title"),
-                "category": metadata.get("category"),
-                "source_url": metadata["source"],
-                "source_path": metadata["path"],
-                "file_type": extension,
-                "version": metadata.get("version"),
-                "revision": metadata.get("revision"),
-                "repo": metadata.get("repo"),
-                "content_hash": content_hash,
-                "content": content,
-                "metadata": metadata.copy()
-            }
+#             # Validate JSON documents
+#             if extension == ".json":
+#                 if not isinstance(json.loads(content), dict):
+#                     raise ValueError("Expected a JSON object")
 
-        except (OSError, ValueError):
+#             span.set_attribute("file_size_bytes", len(raw_bytes))
+#             span.set_attribute("content_length", len(content))
 
-            logfire.exception(
-                "Failed to load document from {dataset}",
-                dataset=dataset_dir.name,
-                document_id=metadata.get("id"),
-                source_path=metadata.get("path")
-            )
+#             # Return raw document
+#             return {
+#                 "document_id": metadata["id"],
+#                 "dataset": dataset_dir.name,
+#                 "title": metadata.get("title"),
+#                 "category": metadata.get("category"),
+#                 "source_url": metadata["source"],
+#                 "source_path": metadata["path"],
+#                 "file_type": extension,
+#                 "version": metadata.get("version"),
+#                 "revision": metadata.get("revision"),
+#                 "repo": metadata.get("repo"),
+#                 "content_hash": content_hash,
+#                 "content": content,
+#                 "metadata": metadata.copy()
+#             }
 
-            raise
+#         except (OSError, ValueError):
+
+#             logfire.exception(
+#                 "Failed to load document from {dataset}",
+#                 dataset=dataset_dir.name,
+#                 document_id=metadata.get("id"),
+#                 source_path=metadata.get("path")
+#             )
+
+#             raise

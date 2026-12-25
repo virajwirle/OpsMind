@@ -7,8 +7,10 @@ from pathlib import Path
 from typing import Any
 from collections.abc import Iterator
 
+from Ingestion.schemas.document import RawDocuments
+
 SUPPORTED_EXTENSIONS = {".md", ".json", ".html", ".h"}
-def load_document(dataset_dir: Path , metadata : dict[str,Any])->dict[str, Any]:
+def load_document(dataset_dir: Path , metadata : dict[str,Any])->RawDocuments:
     """To Load the Single Document"""
     with logfire.span("Loading document from {dataset}",dataset=dataset_dir.name) as span:
         try:
@@ -60,21 +62,21 @@ def load_document(dataset_dir: Path , metadata : dict[str,Any])->dict[str, Any]:
             span.set_attribute("content_length", len(content))
 
             # Return raw document
-            return {
-                "document_id": metadata["id"],
-                "dataset": dataset_dir.name,
-                "title": metadata.get("title"),
-                "category": metadata.get("category"),
-                "source_url": metadata["source"],
-                "source_path": metadata["path"],
-                "file_type": extension,
-                "version": metadata.get("version"),
-                "revision": metadata.get("revision"),
-                "repo": metadata.get("repo"),
-                "content_hash": content_hash,
-                "content": content,
-                "metadata": metadata.copy()
-                }
+            return RawDocuments(
+                document_id=metadata["id"],
+                dataset=dataset_dir.name,
+                title=metadata.get("title"),
+                category=metadata.get("category"),
+                source_url=metadata["source"],
+                source_path=metadata["path"],
+                file_type=extension,
+                version=metadata.get("version"),
+                revision=metadata.get("revision"),
+                repo=metadata.get("repo"),
+                content_hash=content_hash,
+                content=content,
+                metadata=metadata.copy()
+            )
         
         except (OSError, ValueError):
             logfire.exception("Failed to load document from {dataset}",dataset=dataset_dir.name,
@@ -110,7 +112,7 @@ def load_manifest(dataset_dir: Path) -> list[Any]:
 
 
 
-def load_documents(raw_dir: Path) -> Iterator[dict[str, Any]]:
+def load_documents(raw_dir: Path) -> Iterator[RawDocuments]:
     total_loaded = 0
     total_skipped = 0
     completed = False
