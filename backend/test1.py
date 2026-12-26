@@ -139,3 +139,16 @@ assert file_counts == {
 
 print("All Pydantic integration tests passed!")
 
+content = document.content
+lines = content.splitlines()
+
+print(type(lines))
+print(len(lines))
+
+for line in lines[:30]:
+    print(repr(line))
+
+
+for line in lines:
+    if line.startswith("#"):
+        print(line)
