@@ -1,5 +1,5 @@
-from typing import Any
-from pydantic import BaseModel,ConfigDict, Field , field_validator
+from typing import Any ,Literal
+from pydantic import BaseModel,ConfigDict, Field , field_validator , model_validator
 
 class RawDocuments(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -47,4 +47,48 @@ class RawDocuments(BaseModel):
         if not value.strip():
             raise ValueError("Field cannot be blank")
         return value
+
+
+
+class DocumentBlock(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+    
+    block_type:	Literal["heading","paragraph","code","list","blockquote","html","thematic_break"]	   #Restrict supported block types
+    content: str	                   #Extracted document content
+    heading_path : list[str] = Field(default_factory=list)	#Contextual hierarchy
+    heading_level: int | None =  Field(default=None,ge=1,le=6)	#Heading depth for structural chunking
+    language: str | None = None 	#Code language
+    start_line:	int = Field(ge=1)	#Citation starting position
+    end_line : int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def validate_line_range(self):
+        if self.end_line < self.start_line:
+            raise ValueError("end_line must be greater than or equal to start_line")
+        return self 
+
+
+class ParsedDocument(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Document identity
+    document_id: str = Field(min_length=1)
+    dataset: str = Field(min_length=1)
+
+    # Source information
+    source_url: str = Field(min_length=1)
+    source_path: str = Field(min_length=1)
+    content_hash: str = Field(pattern=r"^[a-f0-9]{64}$")
+
+    # Metadata
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    front_matter: dict[str, Any] = Field(default_factory=dict)
+
+    # Parsing information
+    line_offset: int = Field(ge=0)
+
+    # Structured document blocks
+    blocks: list[DocumentBlock] = Field(min_length=1)
 
