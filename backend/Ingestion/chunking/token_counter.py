@@ -1,153 +1,74 @@
-import math 
-from pathlib import Path
-from Ingestion.loaders.loader import load_document ,load_manifest
-from Ingestion.parsers.markdown_parser import parse_markdown
+"""Local planning and opt-in remote verification. No network at import."""
+import math
+import time
+from collections import deque
 from functools import lru_cache
-from Ingestion.schemas.document import DocumentBlock
-
-from google import genai
-import os
-from dotenv import load_dotenv
+from threading import Lock
 import logfire
-from google.genai import errors
-import re
+from ..schemas.document import DocumentBlock
 
-api_key = os.getenv("GEMINI_BACKUP_API_KEY")
-model_name = os.getenv("GEMINI_EMBEDDING_MODEL")
-client = genai.Client(api_key = api_key,model=model_name)
+MODEL = "gemini-embedding-2"
+RATIOS = dict(paragraph=4, heading=3, code=2.5, list=3,
+              blockquote=3.5, html=2.5, thematic_break=2)
 
-load_dotenv()
-CHARS_PER_TOKEN = {
-    "paragraph": 4.0,
-    "code": 2.5,
-    "heading": 3.0,
-    "list": 3.0,
-    "blockquote": 3.5,
-    "html": 2.5,
-    "thematic_break": 2.0
-}
-DEFAULT_CHARS_PER_TOKEN = 3.0
 
 def estimate_tokens(block: DocumentBlock) -> int:
-    """Estimate token count using a block-specific character ratio."""
-
     if not isinstance(block, DocumentBlock):
-        raise TypeError("Expected a DocumentBlock instance")
-
-    if not block.content.strip():
-        return 0
-
-    ratio = CHARS_PER_TOKEN.get(block.block_type,DEFAULT_CHARS_PER_TOKEN)
-
+        raise TypeError("Expected DocumentBlock")
+    ratio = RATIOS.get(block.block_type, 3)
     if ratio <= 0:
-        raise ValueError(
-            "Token estimation ratio must be positive"
-        )
-
-    estimated_tokens = math.ceil(
-        len(block.content) / ratio
-    )
-
-    return estimated_tokens
+        raise ValueError("Invalid ratio")
+    return math.ceil(len(block.content) / ratio) if block.content.strip() else 0
 
 
+class RequestWindow:
+    """One process, rolling 60 seconds. Share one instance across workers."""
+    def __init__(self, rpm, tpm, clock=time.monotonic, sleep=time.sleep):
+        if any(type(x) is not int or x <= 0 for x in (rpm, tpm)):
+            raise ValueError("Supply positive integer RPM and TPM")
+        self.rpm, self.tpm = rpm, tpm
+        self.clock, self.sleep = clock, sleep
+        self.events = deque()
+        self.lock = Lock()
 
-@lru_cache(maxsize=1000)
-def count_tokens(text: str, model_name: str) -> int:
-    """Return the Gemini token count for the supplied text."""
-
-    if not isinstance(text, str):
-        raise TypeError("Text must be a string")
-
-    if not isinstance(model_name, str):
-        raise TypeError("Model name must be a string")
-
-    if not model_name.strip():
-        raise ValueError("Model name cannot be empty")
-
-    if not text:
-        return 0
-
-    with logfire.span("Count Gemini tokens",character_count=len(text),model_name=model_name) as span:
-        try:
-            response = client.models.count_tokens(
-                model=model_name,
-                contents=text
-            )
-
-            token_count = response.total_tokens
-
-            if token_count is None or token_count < 0:
-                raise ValueError(
-                    "Gemini returned an invalid token count"
-                )
-
-            span.set_attribute("token_count", token_count)
-            span.set_attribute("success", True)
-
-            return token_count
-
-        except Exception as error:
-            span.set_attribute("success", False)
-            span.set_attribute(
-                "error_type",
-                type(error).__name__
-            )
-
-            if isinstance(error, errors.APIError):
-                span.set_attribute("error_code", error.code)
-
-            raise
+    def reserve(self, units):
+        if not 0 < units <= self.tpm:
+            raise ValueError("Request exceeds local minute budget")
+        while True:
+            with self.lock:
+                now = self.clock()
+                while self.events and now - self.events[0][0] >= 60:
+                    self.events.popleft()
+                used = sum(n for _, n in self.events)
+                if len(self.events) < self.rpm and used + units <= self.tpm:
+                    self.events.append((now, units))
+                    return
+                wait = 60 - (now - self.events[0][0])
+            self.sleep(max(0.001, wait))
 
 
-
-def format_block(block: DocumentBlock) -> str:
-    """Convert a parsed document block into formatted Markdown."""
-
-    if not isinstance(block, DocumentBlock):
-        raise TypeError("Expected a DocumentBlock instance")
-
-    # Headings are included through contextual enrichment.
-    # Thematic breaks are used as structural boundaries.
-    if block.block_type in ("heading", "thematic_break"):
-        return ""
-
-    # Reconstruct Markdown code fences.
-    if block.block_type == "code":
-
-        content = block.content
-        language = block.language or ""
-
-        # Identify consecutive backticks inside the code.
-        matches = re.findall(r"`+", content)
-
-        longest = max(
-            (len(match) for match in matches),
-            default=0
-        )
-
-        # Ensure the outer fence is longer than internal backticks.
-        fence_length = max(3, longest + 1)
-
-        fence = "`" * fence_length
-
-        # Ensure the closing fence starts on a new line.
-        if content and not content.endswith("\n"):
-            content += "\n"
-
-        return f"{fence}{language}\n{content}{fence}"
-
-    # These blocks already contain their required formatting.
-    if block.block_type in (
-        "paragraph",
-        "list",
-        "blockquote",
-        "html"
-    ):
-        return block.content
-
-    raise ValueError(
-        f"Unsupported block type: {block.block_type}"
-    )
-
-
+def make_counter(client, window):
+    """Build a dedicated cached counter per configured client."""
+    @lru_cache(maxsize=1000)
+    def count_tokens(text: str, model_name: str) -> int:
+        if not isinstance(text, str) or not isinstance(model_name, str):
+            raise TypeError("Expected text and model name strings")
+        if not model_name.strip():
+            raise ValueError("Empty model name")
+        if not text:
+            return 0
+        with logfire.span("Count Gemini tokens", model_name=model_name,
+                          character_count=len(text)) as span:
+            try:
+                # Conservative local reservation, not a provider quota reading.
+                window.reserve(len(text.encode("utf-8")) + 16)
+                response = client.models.count_tokens(model=model_name, contents=text)
+                n = response.total_tokens
+                if type(n) is not int or n <= 0:
+                    raise ValueError("Invalid token count")
+                span.set_attribute("token_count", n)
+                return n
+            except Exception as exc:
+                span.set_attribute("error_type", type(exc).__name__)
+                raise
+    return count_tokens

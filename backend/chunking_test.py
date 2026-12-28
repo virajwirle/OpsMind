@@ -301,7 +301,7 @@ parse_document = parse_markdown(document)
 #     print("-" * 50)
 
 
-# block = parse_document.blocks[24]
+
 
 # print("Block type:", block.block_type)
 
@@ -316,15 +316,31 @@ parse_document = parse_markdown(document)
 # print(formatted_content)
 
 
-contents = [
-    "kubectl get pods",
-    "kubectl get pods\n",
-    "kubectl get pods\n\n"
-]
+# contents = [
+#     "kubectl get pods",
+#     "kubectl get pods\n",
+#     "kubectl get pods\n\n"
+# ]
 
-for content in contents:
-    if not content.endswith("\n"):
-        content += "\n"
+# for content in contents:
+#     if not content.endswith("\n"):
+#         content += "\n"
 
-    formatted = f"```bash\n{content}```"
-    print(repr(formatted))
+#     formatted = f"```bash\n{content}```"
+#     print(repr(formatted))
+
+
+selected_blocks = parse_document.blocks[23:26]
+
+# for block in selected_block:
+#     print("Type:", block.block_type)
+
+#     print("Heading:", block.heading_path)
+
+#     print("Content:", repr(block.content))
+
+#     print("-" * 50)
+
+heading_path = selected_blocks[0].heading_path
+
+heading_text = " > ".join(heading_path) or "none"
