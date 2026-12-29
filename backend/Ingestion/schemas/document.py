@@ -1,7 +1,7 @@
 from typing import Any
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-class RawDocument(BaseModel):
+class RawDocuments(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     document_id: str
