@@ -49,7 +49,6 @@ def create_batches(chunks: list[DocumentChunk],config: EmbeddingConfig) -> list[
                     raise ValueError(f"Chunk exceeds token limit: {chunk.chunk_id}")
 
                 # Calculate batch boundaries
-
                 exceeds_batch_size = (
                     len(current_batch) + 1
                     > config.max_batch_size
@@ -61,7 +60,6 @@ def create_batches(chunks: list[DocumentChunk],config: EmbeddingConfig) -> list[
                 )
 
                 # Complete current batch
-
                 if exceeds_batch_size or exceeds_token_budget:
 
                     if exceeds_batch_size:
