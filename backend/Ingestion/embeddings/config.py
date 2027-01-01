@@ -83,3 +83,44 @@ class EmbeddingConfig(BaseModel):
             )
 
         return self
+
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class SparseEmbeddingConfig(BaseModel):
+
+    model_config = ConfigDict(
+        frozen=True,
+        extra="forbid"
+    )
+
+    model_name: str = Field(
+        default="Qdrant/bm25",
+        min_length=1
+    )
+
+    batch_size: int = Field(
+        default=64,
+        ge=1
+    )
+
+    cache_dir: str = "data/cache/fastembed"
+
+    k1: float = Field(
+        default=1.2,
+        gt=0,
+        allow_inf_nan=False
+    )
+
+    b: float = Field(
+        default=0.75,
+        ge=0,
+        le=1
+    )
+
+    avg_len: float = Field(
+        default=256.0,
+        gt=0,
+        allow_inf_nan=False
+    )
